@@ -4,8 +4,11 @@ import calendar as cal
 import datetime
 
 
-class Day():
-    def __init__(self, date, entry = None, goals = None, entry_id = None):
+class Day:
+    """Модель одного дня журналу."""
+
+    def __init__(self, date, entry=None, goals=None, entry_id=None):
+        """Ініціалізує день з датою, записом та цілями."""
         self.date = date
         self.entry = entry
         self.goals = goals if goals is not None else {}
@@ -22,10 +25,9 @@ class Day():
         return day_num
     
     # adds the parts of the goals list to the goals dictionary, key = goal id, values = [goal description, state]
-    def add_goals(self, goals_list):
-        for goal in goals_list:
-            id, description, state = goal
-
+    def add_goals(self, goals_list: list[tuple]) -> None:
+        for goal_id, description, state in goals_list:
+            self.goals[goal_id] = [description, state]
 
 #basic month class, builds and holds the day classes in a matrix
 class Month():
@@ -55,18 +57,17 @@ class Month():
         index_dict = {}
 
         # iterrates over the reference matrix and adds days where appropriate
-        for w,week in enumerate(cal_matrix):
+        for week_index, week in enumerate(cal_matrix):
             week_list = []
 
-            for i, week_day in enumerate(week):
+            for day_index, week_day in enumerate(week):
                 if week_day == 0:
                     week_list.append(None)
                 else:
-                    date = datetime.date(self.year, self.month_num, week_day)
-                    day = Day(date)
+                    current_date = datetime.date(self.year, self.month_num, week_day)
+                    day = Day(current_date)
 
-                    index_dict[week_day] = (w+1,i)
-
+                    index_dict[week_day] = (week_index + 1, day_index)
                     week_list.append(day)
             calendar_matrix.append(week_list)
 
@@ -78,22 +79,19 @@ class Month():
     
     # returns a specific day
     def get_day(self, day_num):
-        
-        index = self.calendar_matrix[0]
-        w,i = index[day_num]
-        return self.calendar_matrix[w][i]
+        day_indexes = self.calendar_matrix[0]
+        week_index, day_index = day_indexes[day_num]
+        return self.calendar_matrix[week_index][day_index]
     
     #adds all data to days of month. Entries tuples will be (date, entry). goals tuple will be (goal id, state)
-    def data_to_days(self,entries: list[tuple],goals: list[tuple]):
-        for entry in entries:
-            day_num = datetime.datetime.strptime(entry[0], '%Y-%m-%d').date().day
+    def data_to_days(self, entries: list[tuple], goals: list[tuple]) -> None:
+        for entry_date, entry_text in entries:
+            day_num = datetime.datetime.strptime(entry_date, '%Y-%m-%d').date().day
             day = self.get_day(day_num)
-            day.set_entry(entry[1])
+            day.set_entry(entry_text)
 
-        for goal in goals:
-            day_num = datetime.datetime.strptime(entry[0], '%Y-%m-%d').date().day
+        for goal_date, goal_id, description, state in goals:
+            day_num = datetime.datetime.strptime(goal_date, '%Y-%m-%d').date().day
             day = self.get_day(day_num)
-            goal = [goal]
-            day.add_goals(goal)
-
+            day.add_goals([(goal_id, description, state)])
 

@@ -92,8 +92,15 @@ class BaseRepository:
 
     # basic select function. Returns all the results as a list. Takes a list of columns and a dictionary of conditions.
     # conditions should be in the format of column: condition
-    def select(self, table: str, columns: list = ['*'], conditions: dict = None, conditions_range: dict = None) -> list:
-        columns_str = ', '.join(columns)
+    def select(
+            self,
+            table: str,
+            columns: list | None = None,
+            conditions: dict | None = None,
+            conditions_range: dict | None = None
+    ) -> list:
+        selected_columns = columns if columns is not None else ['*']
+        columns_str = ', '.join(selected_columns)
         where_clause = ''
         values = ()
 
@@ -139,8 +146,10 @@ class BaseRepository:
         where_clause = ' AND '.join([f'{key} = ?' for key in conditions.keys()])
         values = tuple(data.values()) + tuple(conditions.values())
 
-        self.logger.debug('updating with query: UPDATE % SET %s WHERE %s, and values %s',
-                          table, set_clause, where_clause, values)
+        self.logger.debug(
+            'updating with query: UPDATE %s SET %s WHERE %s, and values %s',
+            table, set_clause, where_clause, values
+        )
 
         with self.cursor() as cursor:
             cursor.execute(f'UPDATE {table} SET {set_clause} WHERE {where_clause}', values)
@@ -204,8 +213,11 @@ class GoalsRepository(BaseRepository):
 
     # get the goal states for the entire month
     def get_monthly_states(self, first_day, last_day) -> list[tuple]:
-        states = self.select(self.goals_state_table, ['goal_id', 'state'],
-                             conditions_range={'entry_date': (first_day, last_day)})
+        states = self.select(
+            self.goals_state_table,
+            ['entry_date', 'goal_id', 'state'],
+            conditions_range={'entry_date': (first_day, last_day)}
+        )
         return states
 
 

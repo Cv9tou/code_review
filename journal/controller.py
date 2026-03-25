@@ -32,13 +32,11 @@ class JournalData:
 
         goal_states_and_descriptions = []
 
-        # add the descriptions to the tuples of id and state
-        for goal_state in goal_states:
-            goal_id = goal_state[0]
-            state = goal_state[1]
+        for entry_date, goal_id, state in goal_states:
             for goal in goals:
                 if goal[0] == goal_id:
-                    goal_states_and_descriptions.append((goal_id, goal[1], state))
+                    goal_states_and_descriptions.append((entry_date, goal_id, goal[1], state))
+                    break
 
         return entries, goal_states_and_descriptions
 
@@ -48,8 +46,10 @@ class JournalData:
         return formatted_date
 
     # determine if there is an entry, then call the correct method
-    def save_or_update_day_data(self, date, entry: str, goals: list[dict] = None):
-        if self.entry_repo.get_entry(date) is None:
+    def save_or_update_day_data(self, date, entry: str, goals: list[dict] = None) -> None:
+        existing_entry = self.entry_repo.get_entry(date)
+
+        if not existing_entry:
             self.save_day_data(date, entry, goals)
         else:
             self.update_day_data(date, entry, goals)
@@ -80,14 +80,14 @@ class JournalController:
         return month
 
     # increases currrent dates month by 1, then creates new month instance with new date
-    def next_month(self):
-        self.current_date = self.current_date + relativedelta(month=1)
-        self.month = self.load_month()
+    def next_month(self) -> None:
+        self.current_date = self.current_date + relativedelta(months=1)
+        self.month = self._load_month()
 
     # decreases current date's month by 1, then creates new month instance with new date
-    def previous_month(self):
-        self.current_date = self.current_date + relativedelta(month=-1)
-        self.month = self.load_month()
+    def previous_month(self) -> None:
+        self.current_date = self.current_date + relativedelta(months=-1)
+        self.month = self._load_month()
 
      # increases current date's day, and creates new month instance if needed
     def increase_day(self):
@@ -104,11 +104,10 @@ class JournalController:
             self.month = self._load_month()
 
      # sets the current dates entry
-    def add_day_entry(self, entry: str):
-        day_num = self.current_date.day
-        day = self.month.get_day(day_num)
+    def add_day_entry(self, entry: str) -> None:
+        day = self.month.get_day(self.current_date.day)
         day.set_entry(entry)
-        self.journal_data.save_day_data(self.current_date, day.entry)
+        self.journal_data.save_or_update_day_data(self.current_date, day.entry)
     
     # gets the current dates entry
     def get_day_entry(self) -> str:
